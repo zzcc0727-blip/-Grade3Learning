@@ -13,6 +13,8 @@ struct ContentView: View {
 struct HomeView: View {
     @EnvironmentObject private var store: LocalStore
     @State private var selectedCount = 10
+    @State private var selectedDifficulty: QuestionDifficulty = .normal
+    @AppStorage("audioFeedbackEnabled") private var soundEnabled = true
     private let counts = [5, 10, 20, 30, 50]
 
     var body: some View {
@@ -42,10 +44,18 @@ struct HomeView: View {
                         }.pickerStyle(.segmented)
                     }
 
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("选择题目难度").font(.headline)
+                        Picker("难度", selection: $selectedDifficulty) {
+                            ForEach(QuestionDifficulty.allCases) { level in Text(level.rawValue).tag(level) }
+                        }.pickerStyle(.segmented)
+                        Text(selectedDifficulty.subtitle).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Toggle(isOn: $soundEnabled) { Label("点击与答题音效", systemImage: "speaker.wave.2.fill") }.tint(.blue)
                     Text("选择练习科目").font(.title3.bold())
                     ForEach(Subject.allCases) { subject in
                         NavigationLink {
-                            PracticeView(subject: subject, count: selectedCount)
+                            PracticeView(subject: subject, count: selectedCount, difficulty: selectedDifficulty)
                         } label: {
                             SubjectCard(subject: subject,
                                         wrongCount: store.wrongQuestions.filter { $0.subject == subject }.count)
@@ -107,6 +117,7 @@ struct PracticeView: View {
     @EnvironmentObject private var store: LocalStore
     let subject: Subject
     let count: Int
+    let difficulty: QuestionDifficulty
     @Environment(\.dismiss) private var dismiss
     @State private var questions: [Question] = []
     @State private var index = 0
@@ -147,7 +158,7 @@ struct PracticeView: View {
                         .padding(.vertical, 10)
                     ForEach(Array(questions[index].options.enumerated()), id: \.offset) { optionIndex, option in
                         Button {
-                            if !checked { selected = optionIndex }
+                            if !checked { selected = optionIndex; AudioFeedback.play(.select) }
                         } label: {
                             HStack(spacing: 12) {
                                 Text(["A","B","C","D"][optionIndex])
@@ -182,6 +193,7 @@ struct PracticeView: View {
                 }
             }
             Button {
+                AudioFeedback.play(.tap)
                 if !checked { checkAnswer() }
                 else { goNext() }
             } label: {
@@ -216,15 +228,15 @@ struct PracticeView: View {
                         }.padding(12).background(.background, in: RoundedRectangle(cornerRadius: 13))
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button("再练一组") { finished = false; prepare() }
+                Button("再练一组") { AudioFeedback.play(.tap); finished = false; prepare() }
                     .buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
-                Button("返回首页") { dismiss() }.buttonStyle(.bordered).frame(maxWidth: .infinity)
+                Button("返回首页") { AudioFeedback.play(.tap); dismiss() }.buttonStyle(.bordered).frame(maxWidth: .infinity)
             }.padding(18)
         }.background(Color(.systemGroupedBackground))
     }
 
     private func prepare() {
-        let base = QuestionBank.all(for: subject).shuffled()
+        let base = QuestionBank.all(for: subject, difficulty: difficulty).shuffled()
         let picked = Array(base.prefix(min(count, base.count)))
         questions = picked.map { original in
             var copy = original
@@ -239,8 +251,8 @@ struct PracticeView: View {
     private func checkAnswer() {
         guard let selected else { return }
         checked = true
-        if selected == questions[index].answer { correctCount += 1 }
-        else { store.saveWrong(questions[index]) }
+        if selected == questions[index].answer { correctCount += 1; AudioFeedback.play(.correct) }
+        else { store.saveWrong(questions[index]); AudioFeedback.play(.wrong) }
     }
     private func goNext() {
         resultQuestions.append(questions[index])
@@ -248,6 +260,7 @@ struct PracticeView: View {
         if index == questions.count - 1 {
             store.addRecord(subject: subject, total: questions.count, correct: correctCount)
             finished = true
+            AudioFeedback.play(.complete)
         } else {
             index += 1; selected = nil; checked = false
         }
