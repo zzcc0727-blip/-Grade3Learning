@@ -92,31 +92,35 @@ enum QuestionBank {
         q("m24",.math,"加减估算","398+205的结果大约是？",["约500","约600","约700","约800"],1,"398约400，205约200，和约600。")
     ]
 
-    static func all(for subject: Subject) -> [Question] {
+    static func all(for subject: Subject, difficulty: QuestionDifficulty = .normal) -> [Question] {
+        let source: [Question]
         switch subject {
-        case .chinese: return chinese
-        case .english: return english
-        case .math: return mathFixed + generatedMath()
+        case .chinese: source = chinese
+        case .english: source = english
+        case .math: source = mathFixed + generatedMath(difficulty: difficulty)
         }
+        return source.map { item in var copy = item; copy.difficulty = difficulty.rawValue; return copy }
     }
 
     // 参数化题目：每次运行生成不同数值，增加数学练习量。
-    private static func generatedMath() -> [Question] {
+    private static func generatedMath(difficulty: QuestionDifficulty) -> [Question] {
         var result: [Question] = []
-        for n in 1...24 {
-            let a = 120 + n * 7
-            let b = 35 + n * 3
+        let upper = difficulty == .easy ? 120 : (difficulty == .normal ? 240 : 400)
+        let scale = difficulty == .easy ? 1 : (difficulty == .normal ? 2 : 4)
+        for n in 1...upper {
+            let a = 120 + n * 7 * scale
+            let b = 35 + n * 3 * scale
             let sum = a + b
             result.append(q("mg_add_\(n)",.math,"万以内加减法","\(a)+\(b)=？",
                 shuffledOptions(correct: sum, offsets: [0, -10, 10, 20]), 0,
                 "\(a)+\(b)=\(sum)。"))
-            let x = 500 + n * 9
-            let y = 120 + n * 2
+            let x = 500 + n * 9 * scale
+            let y = 120 + n * 2 * scale
             let diff = x - y
             result.append(q("mg_sub_\(n)",.math,"万以内加减法","\(x)-\(y)=？",
                 shuffledOptions(correct: diff, offsets: [0, -20, 10, 20]), 0,
                 "\(x)-\(y)=\(diff)。"))
-            let m = 11 + n
+            let m = 11 + n * scale
             let k = (n % 8) + 2
             let product = m * k
             result.append(q("mg_mul_\(n)",.math,"多位数乘一位数","\(m)×\(k)=？",
