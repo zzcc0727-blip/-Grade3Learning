@@ -1,4 +1,5 @@
 import Foundation
+import AudioToolbox
 
 enum Subject: String, CaseIterable, Identifiable, Codable {
     case chinese = "语文"
@@ -42,3 +43,14 @@ struct PracticeRecord: Codable {
 
 
 enum QuestionDifficulty: String, CaseIterable, Identifiable { case easy = "简单", normal = "一般", hard = "困难"; var id: String { rawValue } }
+
+enum AudioFeedback {
+    static var enabled: Bool { get { UserDefaults.standard.object(forKey: "audioFeedbackEnabled") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "audioFeedbackEnabled") } }
+    static func play(_ kind: Kind = .tap) {
+        guard enabled else { return }
+        let id: SystemSoundID
+        switch kind { case .tap: id = 1104; case .select: id = 1105; case .correct: id = 1057; case .wrong: id = 1053; case .complete: id = 1025 }
+        AudioServicesPlaySystemSound(id)
+    }
+    enum Kind { case tap, select, correct, wrong, complete }
+}
