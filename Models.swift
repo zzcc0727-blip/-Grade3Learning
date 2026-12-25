@@ -39,3 +39,6 @@ struct PracticeRecord: Codable {
     var total: Int
     var correct: Int
 }
+
+
+enum QuestionDifficulty: String, CaseIterable, Identifiable { case easy = "简单", normal = "一般", hard = "困难"; var id: String { rawValue } }
