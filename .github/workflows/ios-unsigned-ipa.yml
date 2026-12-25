@@ -10,12 +10,21 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Prepare Xcode project folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/Grade3Build/Grade3Learning.xcodeproj"
+          mkdir -p "$RUNNER_TEMP/Grade3Build/Grade3Learning"
+          cp project.pbxproj "$RUNNER_TEMP/Grade3Build/Grade3Learning.xcodeproj/project.pbxproj"
+          cp ./*.swift "$RUNNER_TEMP/Grade3Build/Grade3Learning/"
+
       - name: Build unsigned app
         shell: bash
         run: |
           set -euo pipefail
+          cd "$RUNNER_TEMP/Grade3Build"
           xcodebuild -project Grade3Learning.xcodeproj -list -json > schemes.json
-
           SCHEME="$(python3 -c 'import json; print(json.load(open("schemes.json"))["project"]["schemes"][0])')"
 
           xcodebuild \
