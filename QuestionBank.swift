@@ -105,8 +105,8 @@ enum QuestionBank {
     // 参数化题目：每次运行生成不同数值，增加数学练习量。
     private static func generatedMath(difficulty: QuestionDifficulty) -> [Question] {
         var result: [Question] = []
-        let upper = difficulty == .easy ? 120 : (difficulty == .normal ? 240 : 400)
-        let scale = difficulty == .easy ? 1 : (difficulty == .normal ? 2 : 4)
+        let upper = difficulty == .easy ? 120 : (difficulty == .normal ? 240 : 328)
+        let scale = difficulty == .easy ? 1 : (difficulty == .normal ? 2 : 3)
         for n in 1...upper {
             let a = 120 + n * 7 * scale
             let b = 35 + n * 3 * scale
