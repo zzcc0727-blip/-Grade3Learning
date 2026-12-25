@@ -42,7 +42,17 @@ struct PracticeRecord: Codable {
 }
 
 
-enum QuestionDifficulty: String, CaseIterable, Identifiable { case easy = "简单", normal = "一般", hard = "困难"; var id: String { rawValue } }
+enum QuestionDifficulty: String, CaseIterable, Identifiable {
+    case easy = "简单", normal = "一般", hard = "困难"
+    var id: String { rawValue }
+    var subtitle: String {
+        switch self {
+        case .easy: return "基础知识与直接计算"
+        case .normal: return "常规应用与综合理解"
+        case .hard: return "更大数值与综合挑战"
+        }
+    }
+}
 
 enum AudioFeedback {
     static var enabled: Bool { get { UserDefaults.standard.object(forKey: "audioFeedbackEnabled") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "audioFeedbackEnabled") } }
